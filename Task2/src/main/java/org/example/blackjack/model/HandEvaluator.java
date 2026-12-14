@@ -22,13 +22,25 @@ public class HandEvaluator {
      * @throws IllegalArgumentException если рука null
      */
     public int evaluate(Hand hand){
+        return evaluateValue(hand).total();
+    }
+
+    /**
+     * Подсчитывает количество очков и определяет,
+     * является ли рука мягкой.
+     * Рука считается мягкой, если хотя бы один туз учитывается как 11 очков.
+     * @param hand оцениваемая рука
+     * @return результат оценки руки
+     * @throws IllegalArgumentException если рука null
+     */
+    public HandValue evaluateValue(Hand hand){
         if (hand == null){
             throw new IllegalArgumentException("hand must not be null");
         }
-        return evaluate(hand.getCards());
+        return evaluateValue(hand.getCards());
     }
 
-    private int evaluate(List<Card> cards){
+    private HandValue evaluateValue(List<Card> cards){
         int sum = 0;
         int cntAces = 0;
         for (Card c: cards){
@@ -41,6 +53,6 @@ public class HandEvaluator {
             sum -= 10;
             cntAces--;
         }
-        return sum;
+        return new HandValue(sum, cntAces > 0);
     }
 }

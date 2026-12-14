@@ -14,6 +14,7 @@
      * башмак, руку дилера и текущую фазу раздачи.
      */
     public class BlackjackRound {
+        private final TableRules rules;
         private final List<Player> players;
         private final Map<PlayerId, List<RoundHand>> hands = new LinkedHashMap<>();
         private final Shoe shoe;
@@ -27,13 +28,15 @@
         private static final int MAX_HANDS_PER_PLAYER = 4;
 
         /**
-         * Создает раздачу в фазе приема ставок.
+         * Создает раздачу с указанными правилами стола
+         * в фазе приема ставок.
          *
          * @param players участники в порядке посадки
          * @param shoe башмак для выдачи карт
-         * @throws IllegalArgumentException если список игроков null или пустой, башмак null, список содержит null или повторяющиеся идентификаторы
+         * @param rules правила игрового стола
+         * @throws IllegalArgumentException если список игроков null или пустой, башмак или правила null, список содержит null или повторяющиеся идентификаторы
          */
-        public BlackjackRound(List<Player> players, Shoe shoe) {
+        public BlackjackRound(List<Player> players, Shoe shoe, TableRules rules) {
             if (players == null) {
                 throw new IllegalArgumentException("players must not be null");
             }
@@ -42,6 +45,9 @@
             }
             if (shoe == null) {
                 throw new IllegalArgumentException("shoe must not be null");
+            }
+            if (rules == null){
+                throw new IllegalArgumentException("rules must not be null");
             }
 
             for (Player player : players) {
@@ -58,8 +64,21 @@
                 hands.put(id, new ArrayList<>());
             }
 
+            this.rules = rules;
             this.players = List.copyOf(players);
             this.shoe = shoe;
+        }
+
+        /**
+         * Создает раздачу со стандартными правилами стола
+         * в фазе приема ставок.
+         *
+         * @param players участники в порядке посадки
+         * @param shoe башмак для выдачи карт
+         * @throws IllegalArgumentException если список игроков null или пустой, башмак null, список содержит null или повторяющиеся идентификаторы
+         */
+        public BlackjackRound(List<Player> players, Shoe shoe){
+            this(players, shoe, TableRules.DEFAULT);
         }
 
         /**
@@ -147,6 +166,9 @@
          */
         public void surrender(PlayerId playerId, int handIndex){
             RoundHand currentHand = validateCurrentHand(playerId, handIndex);
+            if (!rules.surrenderAllowed()){
+                throw new IllegalMoveException("surrender not allowed");
+            }
             currentHand.surrender();
             events.add(new PlayerActionEvent(playerId, handIndex, ActionType.SURRENDER));
             advanceTurn();
@@ -273,19 +295,20 @@
         }
 
         /**
-         * Выполняет ход дилера и переводит раздачу к расчетам.
-         * Дилер добирает до 17, включая остановку на мягких 17.
-         * Если сравнивать руки не требуется, карты не добираются.
+         * Выполняет ход дилера согласно правилам стола.
+         * Дилер берет карты до достижения 17 очков.
+         * При мягких 17 решение зависит от правил стола.
+         * Если нет рук для сравнения, дилер пропускает добор.
          *
-         * @throws IllegalMoveException если сейчас не ход дилера
-         * @throws ShoeEmptyException если при доборе закончились карты
+         * @throws IllegalMoveException если текущая фаза не DEALER_TURN
+         * @throws ShoeEmptyException если в башмаке закончились карты при необходимом доборе
          */
         public void playDealer(){
             if (phase != RoundPhase.DEALER_TURN){
                 throw new IllegalMoveException("phase must be 'DEALER_TURN'");
             }
             if (hasHandsToCompare()){
-                while (evaluator.evaluate(dealerHand) < 17){
+                while (shouldDealerHit()){
                     dealerHand.addCard(shoe.draw());
                 }
             }
@@ -308,7 +331,7 @@
                 for (int handIndex = 0; handIndex < playerHands.size(); handIndex++){
                     RoundHand roundHand = playerHands.get(handIndex);
                     HandOutcome outcome = determineOutcome(roundHand);
-                    Money payout = outcome.payout(roundHand.getBet());
+                    Money payout = outcome.payout(roundHand.getBet(), rules);
                     if (payout.amount().compareTo(BigDecimal.ZERO) > 0){
                         player.credit(payout);
                     }
@@ -399,12 +422,11 @@
             }
 
             if (hand.getCards().size() == 2) {
-                if (!hand.isFromSplit()) {
+                if (!hand.isFromSplit() && rules.surrenderAllowed()) {
                     available.add(ActionType.SURRENDER);
                 }
 
-                boolean funds = player.getBalance().amount()
-                        .compareTo(hand.getBet().amount()) >= 0;
+                boolean funds = player.getBalance().amount().compareTo(hand.getBet().amount()) >= 0;
 
                 if (funds && shoe.remainingCards() > 0) {
                     available.add(ActionType.DOUBLE);
@@ -499,6 +521,15 @@
          */
         public List<PlayerId> getPlayerIds() {
             return List.copyOf(hands.keySet());
+        }
+
+        /**
+         * Возвращает правила игрового стола.
+         *
+         * @return правила стола
+         */
+        public TableRules getRules(){
+            return rules;
         }
 
         private Player findPlayer(PlayerId playerId){
@@ -707,5 +738,8 @@
             events.add(new PhaseChangedEvent(previousPhase, newPhase));
         }
 
-
+        private boolean shouldDealerHit(){
+            HandValue value = evaluator.evaluateValue(dealerHand);
+            return value.total() < 17 || (value.total() == 17 && value.soft() && rules.hitSoft17());
+        }
     }
