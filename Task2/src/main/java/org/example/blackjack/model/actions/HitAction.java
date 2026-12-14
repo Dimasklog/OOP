@@ -15,7 +15,7 @@ public class HitAction extends GameAction {
      *
      * @param playerId идентификатор игрока
      * @param handIndex индекс руки, начиная с нуля
-     * @throws IllegalArgumentException если идентификатор null или индекс отрицательный
+     * @throws IllegalArgumentException если идентификатор null     или индекс отрицательный
      */
     public HitAction(PlayerId playerId, int handIndex) {
         super(playerId, handIndex);
