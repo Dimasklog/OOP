@@ -2,6 +2,7 @@ package org.example.blackjack.model;
 
 import org.example.blackjack.model.enums.*;
 import org.example.blackjack.model.exceptions.ShoeEmptyException;
+import org.example.blackjack.model.snapshot.ShoeSnapshot;
 
 import java.util.*;
 
@@ -30,6 +31,11 @@ public class Shoe {
         this.deckCount = deckCount;
         fillCards(deckCount);
         Collections.shuffle(cards, random);
+    }
+
+    private Shoe(ShoeSnapshot snapshot) {
+        deckCount = snapshot.deckCount();
+        cards.addAll(snapshot.cards());
     }
 
     /**
@@ -93,6 +99,31 @@ public class Shoe {
     }
 
     /**
+     * Создает снимок текущего состояния башмака.
+     *
+     * @return снимок башмака
+     */
+    public ShoeSnapshot snapshot() {
+        return new ShoeSnapshot(cards, deckCount);
+    }
+
+    /**
+     * Восстанавливает башмак из снимка состояния.
+     *
+     * @param snapshot снимок башмака
+     * @return восстановленный башмак
+     * @throws IllegalArgumentException если снимок null
+     */
+    public static Shoe fromSnapshot(ShoeSnapshot snapshot) {
+        if (snapshot == null) {
+            throw new IllegalArgumentException("snapshot must not be null");
+        }
+
+        return new Shoe(snapshot);
+
+    }
+
+    /**
      * Возвращает количество колод, из которых создан башмак.
      *
      * @return количество колод
@@ -110,4 +141,5 @@ public class Shoe {
             }
         }
     }
+
 }

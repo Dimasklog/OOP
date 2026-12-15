@@ -1,7 +1,48 @@
 package org.example.blackjack.model.events;
 
+import com.fasterxml.jackson.annotation.JsonSubTypes;
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
+
 /**
- * Общий тип событий раздачи.
+ * Событие игровой раздачи.
+ * Содержит информацию о допустимых типах событий
+ * для сериализации и десериализации JSON.
  */
-public sealed interface GameEvent permits BetPlacedEvent, HandSettledEvent, InsuranceDecisionEvent, InsuranceSettledEvent, PhaseChangedEvent, PlayerActionEvent {
+@JsonTypeInfo(
+        use = JsonTypeInfo.Id.NAME,
+        property = "type"
+)
+@JsonSubTypes({
+        @JsonSubTypes.Type(
+                value = BetPlacedEvent.class,
+                name = "BET_PLACED"
+        ),
+        @JsonSubTypes.Type(
+                value = PhaseChangedEvent.class,
+                name = "PHASE_CHANGED"
+        ),
+        @JsonSubTypes.Type(
+                value = PlayerActionEvent.class,
+                name = "PLAYER_ACTION"
+        ),
+        @JsonSubTypes.Type(
+                value = HandSettledEvent.class,
+                name = "HAND_SETTLED"
+        ),
+        @JsonSubTypes.Type(
+                value = InsuranceDecisionEvent.class,
+                name = "INSURANCE_DECISION"
+        ),
+        @JsonSubTypes.Type(
+                value = InsuranceSettledEvent.class,
+                name = "INSURANCE_SETTLED"
+        )
+})
+public sealed interface GameEvent permits
+        BetPlacedEvent,
+        PhaseChangedEvent,
+        PlayerActionEvent,
+        HandSettledEvent,
+        InsuranceDecisionEvent,
+        InsuranceSettledEvent {
 }

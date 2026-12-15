@@ -2,6 +2,7 @@ package org.example.blackjack.model;
 
 import org.example.blackjack.model.enums.HandStatus;
 import org.example.blackjack.model.exceptions.IllegalMoveException;
+import org.example.blackjack.model.snapshot.RoundHandSnapshot;
 import org.example.blackjack.model.view.*;
 
 import java.math.BigDecimal;
@@ -151,6 +152,44 @@ public class RoundHand {
     }
 
     /**
+     * Создает снимок текущего состояния руки.
+     *
+     * @return снимок руки
+     */
+    public RoundHandSnapshot snapshot() {
+        return new RoundHandSnapshot(getCards(), bet, status, fromSplit);
+    }
+
+    /**
+     * Восстанавливает руку из снимка состояния.
+     *
+     * @param snapshot снимок руки
+     * @return восстановленная рука
+     * @throws IllegalArgumentException если снимок null
+     *                                  или состояние руки не соответствует картам
+     */
+    public static RoundHand fromSnapshot(RoundHandSnapshot snapshot) {
+        if (snapshot == null) {
+            throw new IllegalArgumentException("snapshot must not be null");
+        }
+
+        RoundHand roundHand = new RoundHand(
+                snapshot.bet(), snapshot.fromSplit());
+
+        for (Card card : snapshot.cards()) {
+            if (roundHand.status.isFinished()) {
+                throw new IllegalArgumentException(
+                        "cards after finished hand");
+            }
+            roundHand.addCard(card);
+        }
+
+        roundHand.restoreStatus(snapshot.status());
+
+        return roundHand;
+    }
+
+    /**
      * Возвращает неизменяемую копию списка карт.
      * Последующие изменения руки не меняют полученную копию.
      *
@@ -194,5 +233,28 @@ public class RoundHand {
      */
     public HandView toView(){
         return new HandView(getCards(), getBet(), getStatus(), getTotal());
+    }
+
+    private void restoreStatus(HandStatus savedStatus) {
+        if (status == savedStatus) {
+            return;
+        }
+
+        if (status == HandStatus.ACTIVE) {
+            if (savedStatus == HandStatus.STOOD
+                    && getCards().size() >= 2) {
+                stand();
+                return;
+            }
+
+            if (savedStatus == HandStatus.SURRENDERED
+                    && getCards().size() == 2 && !fromSplit) {
+                surrender();
+                return;
+            }
+        }
+
+        throw new IllegalArgumentException(
+                "hand status does not match cards");
     }
 }

@@ -3,6 +3,9 @@
     import org.example.blackjack.model.enums.*;
     import org.example.blackjack.model.events.*;
     import org.example.blackjack.model.exceptions.*;
+    import org.example.blackjack.model.snapshot.PlayerSnapshot;
+    import org.example.blackjack.model.snapshot.RoundHandSnapshot;
+    import org.example.blackjack.model.snapshot.RoundSnapshot;
     import org.example.blackjack.model.view.*;
 
     import java.math.BigDecimal;
@@ -443,6 +446,51 @@
 
             return Set.copyOf(available);
         }
+
+        /**
+         * Создает снимок текущего состояния раздачи.
+         *
+         * @return снимок раздачи
+         */
+        public RoundSnapshot snapshot() {
+            return new RoundSnapshot(rules, snapshotPlayers(), snapshotHands(), shoe.snapshot(),
+                    dealerHand.getCards(), phase, currentPlayerIndex, currentHandIndex,
+                    snapshotInsurance(), events);
+        }
+
+        /**
+         * Восстанавливает раздачу из снимка состояния.
+         *
+         * @param snapshot снимок раздачи
+         * @return восстановленная раздача
+         * @throws IllegalArgumentException если снимок null
+         *                                  или содержит некорректные данные
+         */
+        public static BlackjackRound fromSnapshot(RoundSnapshot snapshot) {
+            if (snapshot == null) {
+                throw new IllegalArgumentException("snapshot must not be null");
+            }
+
+            List<Player> players = snapshot.players().stream().map(
+                    playerSnapshot -> Player.fromSnapshot(playerSnapshot)).toList();
+            Shoe shoe = Shoe.fromSnapshot(snapshot.shoe());
+            BlackjackRound round = new BlackjackRound(players, shoe, snapshot.rules());
+
+            round.validateSnapshotIds(snapshot);
+
+            round.restoreHands(snapshot.hands());
+            round.restoreDealerHand(snapshot.dealerCards());
+            round.restoreInsurance(snapshot.insuranceDecisions());
+
+            round.phase = snapshot.phase();
+            round.currentPlayerIndex = snapshot.currentPlayerIndex();
+            round.currentHandIndex = snapshot.currentHandIndex();
+            round.events.addAll(snapshot.events());
+
+            round.validateRestoredState();
+
+            return round;
+        }
         /**
          * Возвращает видимые карты дилера.
          * До раскрытия доступна только первая карта.
@@ -741,5 +789,226 @@
         private boolean shouldDealerHit(){
             HandValue value = evaluator.evaluateValue(dealerHand);
             return value.total() < 17 || (value.total() == 17 && value.soft() && rules.hitSoft17());
+        }
+
+        private List<PlayerSnapshot> snapshotPlayers() {
+            return players.stream().map(player -> player.snapshot()).toList();
+        }
+
+        private Map<Long, List<RoundHandSnapshot>> snapshotHands() {
+            Map<Long, List<RoundHandSnapshot>> result = new LinkedHashMap<>();
+            for (Map.Entry<PlayerId, List<RoundHand>> entry : hands.entrySet()) {
+                result.put(entry.getKey().value(), entry.getValue().stream().map(roundHand -> roundHand.snapshot()).toList());
+            }
+            return result;
+        }
+
+        private Map<Long, InsuranceDecision> snapshotInsurance() {
+            Map<Long, InsuranceDecision> result = new LinkedHashMap<>();
+            for (Map.Entry<PlayerId, InsuranceDecision> entry: insuranceDecisions.entrySet()){
+                result.put(entry.getKey().value(), entry.getValue());
+            }
+            return result;
+        }
+
+        private void restoreHands(Map<Long, List<RoundHandSnapshot>> savedHands) {
+            for (Map.Entry<Long, List<RoundHandSnapshot>> entry: savedHands.entrySet()){
+                PlayerId id = new PlayerId(entry.getKey());
+                List<RoundHand> restoredHands = entry.getValue().stream().map(roundHandSnapshot -> RoundHand.fromSnapshot(roundHandSnapshot)).toList();
+                hands.get(id).addAll(restoredHands);
+
+            }
+        }
+
+        private void restoreDealerHand(List<Card> cards) {
+            for (Card c: cards){
+                dealerHand.addCard(c);
+            }
+        }
+
+        private void restoreInsurance(Map<Long, InsuranceDecision> decisions) {
+            for(Map.Entry<Long, InsuranceDecision> entry: decisions.entrySet()){
+                PlayerId id = new PlayerId(entry.getKey());
+                insuranceDecisions.put(id, entry.getValue());
+            }
+        }
+
+        private void validateSnapshotIds(RoundSnapshot snapshot) {
+            Set<Long> playerIds = new HashSet<>();
+
+            for (Player player : players) {
+                playerIds.add(player.getId().value());
+            }
+
+            if (!playerIds.equals(snapshot.hands().keySet())) {
+                throw new IllegalArgumentException(
+                        "hand owners do not match players");
+            }
+
+            if (!playerIds.containsAll(snapshot.insuranceDecisions().keySet())) {
+                throw new IllegalArgumentException(
+                        "unknown player in insurance decisions");
+            }
+        }
+
+        private void validateRestoredState() {
+            validateRestoredHands();
+            validateRestoredDealer();
+            validateRestoredTurn();
+            validateRestoredInsurance();
+        }
+
+        private void validateRestoredHands() {
+            for (List<RoundHand> playerHands : hands.values()) {
+                if (playerHands.size() > MAX_HANDS_PER_PLAYER) {
+                    throw new IllegalArgumentException(
+                            "too many hands");
+                }
+
+                if (phase == RoundPhase.BETTING) {
+                    if (playerHands.size() > 1) {
+                        throw new IllegalArgumentException(
+                                "too many hands during betting");
+                    }
+                } else if (playerHands.isEmpty()) {
+                    throw new IllegalArgumentException(
+                            "player must have at least one hand");
+                }
+
+                for (RoundHand hand : playerHands) {
+                    if (phase == RoundPhase.BETTING
+                            && !hand.getCards().isEmpty()) {
+                        throw new IllegalArgumentException(
+                                "cards are not allowed during betting");
+                    }
+
+                    if (phase != RoundPhase.BETTING
+                            && hand.getCards().size() < 2) {
+                        throw new IllegalArgumentException(
+                                "hand must have at least two cards");
+                    }
+
+                    if (hand.getStatus() == HandStatus.SURRENDERED
+                            && !rules.surrenderAllowed()) {
+                        throw new IllegalArgumentException(
+                                "surrender is not allowed");
+                    }
+
+                    if (hand.isFromSplit() != (playerHands.size() > 1)) {
+                        throw new IllegalArgumentException(
+                                "invalid split state");
+                    }
+                }
+            }
+        }
+
+        private void validateRestoredDealer() {
+            int cardCount = dealerHand.getCards().size();
+
+            if (phase == RoundPhase.INITIAL_DEAL) {
+                throw new IllegalArgumentException(
+                        "initial deal cannot be restored");
+            }
+
+            if (phase == RoundPhase.BETTING) {
+                if (cardCount != 0) {
+                    throw new IllegalArgumentException(
+                            "dealer must have no cards during betting");
+                }
+                return;
+            }
+
+            if (cardCount < 2) {
+                throw new IllegalArgumentException(
+                        "dealer must have at least two cards");
+            }
+
+            if ((phase == RoundPhase.INSURANCE
+                    || phase == RoundPhase.PLAYER_TURNS)
+                    && cardCount != 2) {
+                throw new IllegalArgumentException(
+                        "dealer must have exactly two cards");
+            }
+        }
+
+        private void validateRestoredTurn() {
+            if (phase != RoundPhase.PLAYER_TURNS) {
+                if (currentPlayerIndex != -1 || currentHandIndex != -1) {
+                    throw new IllegalArgumentException(
+                            "unexpected current player or hand");
+                }
+                return;
+            }
+
+            if (currentPlayerIndex < 0
+                    || currentPlayerIndex >= players.size()) {
+                throw new IllegalArgumentException(
+                        "invalid current player index");
+            }
+
+            Player player = players.get(currentPlayerIndex);
+            List<RoundHand> playerHands = hands.get(player.getId());
+
+            if (currentHandIndex < 0
+                    || currentHandIndex >= playerHands.size()) {
+                throw new IllegalArgumentException(
+                        "invalid current hand index");
+            }
+
+            if (playerHands.get(currentHandIndex).getStatus().isFinished()) {
+                throw new IllegalArgumentException(
+                        "current hand is already finished");
+            }
+
+            int savedPlayerIndex = currentPlayerIndex;
+            int savedHandIndex = currentHandIndex;
+
+            selectFirstActiveHand();
+
+            if (currentPlayerIndex != savedPlayerIndex
+                    || currentHandIndex != savedHandIndex) {
+                throw new IllegalArgumentException(
+                        "incorrect turn order");
+            }
+        }
+
+        private void validateRestoredInsurance() {
+            if (phase == RoundPhase.BETTING) {
+                if (!insuranceDecisions.isEmpty()) {
+                    throw new IllegalArgumentException(
+                            "insurance during betting");
+                }
+                return;
+            }
+
+            boolean dealerShowsAce =
+                    dealerHand.getCards().getFirst().rank() == Rank.ACE;
+
+            if (!dealerShowsAce) {
+                if (!insuranceDecisions.isEmpty()
+                        || phase == RoundPhase.INSURANCE) {
+                    throw new IllegalArgumentException(
+                            "insurance requires dealer ace");
+                }
+                return;
+            }
+
+            if (!insuranceDecisions.keySet().equals(hands.keySet())) {
+                throw new IllegalArgumentException(
+                        "invalid insurance participants");
+            }
+
+            boolean hasPending = false;
+
+            for (InsuranceDecision decision : insuranceDecisions.values()) {
+                if (!decision.status().isDecided()) {
+                    hasPending = true;
+                }
+            }
+
+            if (hasPending != (phase == RoundPhase.INSURANCE)) {
+                throw new IllegalArgumentException(
+                        "insurance decisions do not match phase");
+            }
         }
     }

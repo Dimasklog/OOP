@@ -2,6 +2,7 @@ package org.example.blackjack.model;
 
 import java.math.BigDecimal;
 import org.example.blackjack.model.exceptions.InsufficientFundsException;
+import org.example.blackjack.model.snapshot.PlayerSnapshot;
 
 /**
  * Игрок.
@@ -68,6 +69,30 @@ public class Player {
             throw new IllegalArgumentException("amount must be positive");
         }
         balance = balance.add(amount);
+    }
+
+    /**
+     * Создает снимок текущего состояния игрока.
+     *
+     * @return снимок игрока
+     */
+    public PlayerSnapshot snapshot() {
+        return new PlayerSnapshot(id, name, balance);
+    }
+
+    /**
+     * Восстанавливает игрока из снимка состояния.
+     *
+     * @param snapshot снимок игрока
+     * @return восстановленный игрок
+     * @throws IllegalArgumentException если снимок null
+     */
+    public static Player fromSnapshot(PlayerSnapshot snapshot) {
+        if (snapshot == null) {
+            throw new IllegalArgumentException("snapshot must not be null");
+        }
+
+        return new Player(snapshot.id(), snapshot.name(), snapshot.balance());
     }
 
     /**
