@@ -5,20 +5,8 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="d13fb329-7c81-45c2-8aaa-97372c88c092" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/src/main/java/org/example/blackjack/bot/BasicStrategy.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/org/example/blackjack/bot/BettingStrategy.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/org/example/blackjack/bot/BlackjackBot.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/org/example/blackjack/bot/BotContext.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/org/example/blackjack/bot/FixedBetStrategy.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/org/example/blackjack/bot/HiLoBetStrategy.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/org/example/blackjack/bot/HiLoCounter.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/org/example/blackjack/bot/PlayingStrategy.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/org/example/blackjack/bot/StrategyDecision.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/test/java/org/example/BasicStrategyTests.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/test/java/org/example/GameSaveServiceTests.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/org/example/blackjack/model/HandEvaluator.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/example/blackjack/model/HandEvaluator.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/test/java/org/example/GameSaveService.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/example/blackjack/bot/HiLoBetStrategy.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/example/blackjack/bot/HiLoBetStrategy.java" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
