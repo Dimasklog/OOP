@@ -40,6 +40,22 @@ public class HandEvaluator {
         return evaluateValue(hand.getCards());
     }
 
+    /**
+     * Оценивает руку по списку карт.
+     *
+     * @param cards список карт
+     * @return результат оценки руки
+     * @throws IllegalArgumentException если список карт null
+     * @throws NullPointerException если список содержит null
+     */
+    public HandValue evaluateCards(List<Card> cards) {
+        if (cards == null) {
+            throw new IllegalArgumentException("cards must not be null");
+        }
+
+        return evaluateValue(List.copyOf(cards));
+    }
+
     private HandValue evaluateValue(List<Card> cards){
         int sum = 0;
         int cntAces = 0;
@@ -55,4 +71,5 @@ public class HandEvaluator {
         }
         return new HandValue(sum, cntAces > 0);
     }
+
 }
