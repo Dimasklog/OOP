@@ -70,16 +70,10 @@ public class Shoe {
      * @throws IllegalArgumentException если числовые параметры недопустимы
      *                                  или генератор null
      */
-    public static Shoe prepareForRound(
-            Shoe current, int requiredCards,
-            int minimumDeckCount, Random random) {
+    public static Shoe prepareForRound(Shoe current, int requiredCards, int minimumDeckCount, Random random) {
 
-        if (requiredCards <= 0 || minimumDeckCount <= 0
-                || minimumDeckCount > Integer.MAX_VALUE / 52
-                || random == null) {
-            throw new IllegalArgumentException(
-                    "invalid shoe preparation arguments"
-            );
+        if (requiredCards <= 0 || minimumDeckCount <= 0 || minimumDeckCount > Integer.MAX_VALUE / 52 || random == null) {
+            throw new IllegalArgumentException("invalid shoe preparation arguments");
         }
 
         if (current != null && current.remainingCards() >= requiredCards) {
@@ -89,9 +83,7 @@ public class Shoe {
         long neededDecks = (requiredCards + 51L) / 52;
 
         if (neededDecks > Integer.MAX_VALUE / 52) {
-            throw new IllegalArgumentException(
-                    "required card count is too large"
-            );
+            throw new IllegalArgumentException("required card count is too large");
         }
 
         int count = Math.max(minimumDeckCount, (int) neededDecks);
