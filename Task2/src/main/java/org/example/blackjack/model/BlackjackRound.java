@@ -6,6 +6,7 @@
     import org.example.blackjack.model.snapshot.PlayerSnapshot;
     import org.example.blackjack.model.snapshot.RoundHandSnapshot;
     import org.example.blackjack.model.snapshot.RoundSnapshot;
+    import org.example.blackjack.model.snapshot.ShoeSnapshot;
     import org.example.blackjack.model.view.*;
 
     import java.math.BigDecimal;
@@ -853,50 +854,45 @@
 
         private void validateRestoredState() {
             validateRestoredHands();
+            validateRestoredCards();
             validateRestoredDealer();
             validateRestoredTurn();
             validateRestoredInsurance();
         }
-
         private void validateRestoredHands() {
+
             for (List<RoundHand> playerHands : hands.values()) {
                 if (playerHands.size() > MAX_HANDS_PER_PLAYER) {
-                    throw new IllegalArgumentException(
-                            "too many hands");
+                    throw new IllegalArgumentException("too many hands");
                 }
 
                 if (phase == RoundPhase.BETTING) {
                     if (playerHands.size() > 1) {
-                        throw new IllegalArgumentException(
-                                "too many hands during betting");
+                        throw new IllegalArgumentException("too many hands during betting");
                     }
                 } else if (playerHands.isEmpty()) {
-                    throw new IllegalArgumentException(
-                            "player must have at least one hand");
+                    throw new IllegalArgumentException("player must have at least one hand");
                 }
 
                 for (RoundHand hand : playerHands) {
-                    if (phase == RoundPhase.BETTING
-                            && !hand.getCards().isEmpty()) {
-                        throw new IllegalArgumentException(
-                                "cards are not allowed during betting");
+                    if (phase == RoundPhase.BETTING && !hand.getCards().isEmpty()) {
+                        throw new IllegalArgumentException("cards are not allowed during betting");
                     }
 
-                    if (phase != RoundPhase.BETTING
-                            && hand.getCards().size() < 2) {
-                        throw new IllegalArgumentException(
-                                "hand must have at least two cards");
+                    if (phase != RoundPhase.BETTING && hand.getCards().size() < 2) {
+                        throw new IllegalArgumentException("hand must have at least two cards");
                     }
 
-                    if (hand.getStatus() == HandStatus.SURRENDERED
-                            && !rules.surrenderAllowed()) {
-                        throw new IllegalArgumentException(
-                                "surrender is not allowed");
+                    if ((phase == RoundPhase.DEALER_TURN  || phase == RoundPhase.SETTLEMENT  || phase == RoundPhase.FINISHED)  && !dealerHasBlackjack() && !hand.getStatus().isFinished()) {
+                        throw new IllegalArgumentException("unfinished hand after player turns");
+                    }
+
+                    if (hand.getStatus() == HandStatus.SURRENDERED && !rules.surrenderAllowed()) {
+                        throw new IllegalArgumentException("surrender is not allowed");
                     }
 
                     if (hand.isFromSplit() != (playerHands.size() > 1)) {
-                        throw new IllegalArgumentException(
-                                "invalid split state");
+                        throw new IllegalArgumentException("invalid split state");
                     }
                 }
             }
@@ -1010,5 +1006,20 @@
                 throw new IllegalArgumentException(
                         "insurance decisions do not match phase");
             }
+        }
+
+        private void validateRestoredCards() {
+            List<Card> allCards = new ArrayList<>(
+                    shoe.snapshot().cards());
+
+            allCards.addAll(dealerHand.getCards());
+
+            for (List<RoundHand> playerHands : hands.values()) {
+                for (RoundHand hand : playerHands) {
+                    allCards.addAll(hand.getCards());
+                }
+            }
+
+            new ShoeSnapshot(allCards, shoe.getDeckCount());
         }
     }

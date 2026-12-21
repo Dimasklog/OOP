@@ -5,9 +5,13 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="d13fb329-7c81-45c2-8aaa-97372c88c092" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/src/main/java/org/example/blackjack/console/SimulationApplication.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/org/example/blackjack/simulation/ParallelSimulationService.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/example/blackjack/ui/SimulationWindow.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/org/example/blackjack/ui/TableFile.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/example/blackjack/model/BlackjackRound.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/example/blackjack/model/BlackjackRound.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/example/blackjack/simulation/SimulationResult.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/example/blackjack/simulation/SimulationResult.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/example/blackjack/ui/BlackjackWindow.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/example/blackjack/ui/BlackjackWindow.java" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -35,23 +39,24 @@
   <component name="ProjectViewState">
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent">{
-  &quot;keyToString&quot;: {
-    &quot;Application.App.executor&quot;: &quot;Run&quot;,
-    &quot;Application.BlackjackApplication.executor&quot;: &quot;Run&quot;,
-    &quot;Application.BlackjackUiApplication.executor&quot;: &quot;Run&quot;,
-    &quot;Application.Game.executor&quot;: &quot;Run&quot;,
-    &quot;Application.JsonDemo.executor&quot;: &quot;Run&quot;,
-    &quot;Maven. [org.apache.maven.plugins:maven-archetype-plugin:RELEASE:generate].executor&quot;: &quot;Run&quot;,
-    &quot;Maven.Task2 [test].executor&quot;: &quot;Run&quot;,
-    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
-    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
-    &quot;settings.editor.selected.configurable&quot;: &quot;preferences.lookFeel&quot;
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "Application.App.executor": "Run",
+    "Application.BlackjackApplication.executor": "Run",
+    "Application.BlackjackUiApplication.executor": "Run",
+    "Application.Game.executor": "Run",
+    "Application.JsonDemo.executor": "Run",
+    "Application.SimulationApplication.executor": "Run",
+    "Maven. [org.apache.maven.plugins:maven-archetype-plugin:RELEASE:generate].executor": "Run",
+    "Maven.Task2 [test].executor": "Run",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "git-widget-placeholder": "main",
+    "kotlin-language-version-configured": "true",
+    "settings.editor.selected.configurable": "preferences.lookFeel"
   }
-}</component>
-  <component name="RunManager" selected="Application.SimulationApplication">
+}]]></component>
+  <component name="RunManager" selected="Application.BlackjackUiApplication">
     <configuration name="BlackjackUiApplication" type="Application" factoryName="Application" temporary="true" nameIsGenerated="true">
       <option name="MAIN_CLASS_NAME" value="org.example.blackjack.ui.BlackjackUiApplication" />
       <module name="Task2" />
@@ -106,9 +111,9 @@
     </list>
     <recent_temporary>
       <list>
+        <item itemvalue="Application.BlackjackUiApplication" />
         <item itemvalue="Application.SimulationApplication" />
         <item itemvalue="Application.JsonDemo" />
-        <item itemvalue="Application.BlackjackUiApplication" />
       </list>
     </recent_temporary>
   </component>

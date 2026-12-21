@@ -1,9 +1,7 @@
 package org.example.blackjack.simulation;
 
-import org.example.blackjack.model.events.BetPlacedEvent;
-import org.example.blackjack.model.events.GameEvent;
-import org.example.blackjack.model.events.HandSettledEvent;
-import org.example.blackjack.model.events.InsuranceSettledEvent;
+import org.example.blackjack.model.enums.RoundPhase;
+import org.example.blackjack.model.events.*;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -36,11 +34,16 @@ public class SimulationResult {
      * Добавляет статистику одной завершенной раздачи.
      *
      * @param events журнал событий завершенной раздачи
-     * @throws IllegalArgumentException если журнал null или пустой
+     * @throws IllegalArgumentException если журнал null, пустой или раздача не завершена
      */
     public void addRound(List<GameEvent> events) {
         if (events == null || events.isEmpty()) {
             throw new IllegalArgumentException("events must not be null or empty");
+        }
+
+        if (!(events.getLast() instanceof PhaseChangedEvent end)
+                || end.newPhase() != RoundPhase.FINISHED) {
+            throw new IllegalArgumentException("round must be finished");
         }
 
         for (GameEvent event : events) {
